@@ -2028,6 +2028,45 @@
         // Gắn vào window để các thuộc tính onclick trong HTML gọi được
         window.app = app;
         window.addEventListener('DOMContentLoaded', () => app.init());
+        // --- KẾT NỐI GOOGLE SHEETS ---
+    const SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbz3VRct9t0Ov8OAx1CmnSS8duS9a30yIcKAMg-EK5A/exec";
+
+    // 1. Hàm lưu bộ đề lên Google Sheets
+    async function saveQuizToSheets(quiz) {
+      const res = await fetch(SHEETS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          id: quiz.id,
+          title: quiz.title,
+          topic: quiz.topic || "Chung",
+          questions: quiz.questions
+        })
+      });
+      return await res.json();
+    }
+
+    // 2. Hàm tải bộ đề từ Google Sheets khi mở link ?quiz=MÃ_ĐỀ
+    async function loadQuizFromSheets(quizId) {
+      const res = await fetch(`${SHEETS_API_URL}?id=${encodeURIComponent(quizId)}`);
+      return await res.json();
+    }
+
+    // 3. Tự động kiểm tra xem link có chứa ?quiz=... không
+    window.addEventListener("DOMContentLoaded", async () => {
+      const params = new URLSearchParams(window.location.search);
+      const quizId = params.get("quiz");
+      if (quizId) {
+        try {
+          const data = await loadQuizFromSheets(quizId);
+          if (data && !data.error) {
+            console.log("Đã tải đề từ Google Sheets:", data);
+          }
+        } catch (err) {
+          console.error("Lỗi khi tải đề từ Sheets:", err);
+        }
+      }
+    });
     </script>
 </body>
 </html>
