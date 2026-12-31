@@ -1365,18 +1365,48 @@
             },
 
             // Lưu bộ đề lên Firebase & tạo mã chia sẻ
-            async saveQuizToCloud() {
-                this.syncHeaderInputs();
-                const validQuestions = this.questions.filter(q => q.question_text.trim().length > 0);
-                if (validQuestions.length === 0) {
-                    this.showToast('Bộ đề cần có ít nhất 1 câu hỏi có nội dung!', 'warning');
-                    return;
-                }
+          async saveQuizToCloud() {
+  this.syncHeaderInputs();
+  const validQuestions = this.questions.filter(q => q.question_text.trim().length > 0);
+  if (validQuestions.length === 0) {
+    this.showToast('Bộ đề cần có ít nhất 1 câu hỏi có nội dung!', 'warning');
+    return;
+  }
 
-                if (!db || !currentUser) {
-                    this.showToast('Chưa kết nối được máy chủ lưu trữ. Bạn vẫn có thể học bình thường!', 'warning');
-                    return;
-                }
+  const btn = document.getElementById('btn-save-cloud');
+  const oldHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Đang lưu...';
+  lucide.createIcons();
+
+  try {
+    const quizId = this.currentQuizId || Math.random().toString(36).substring(2, 8).toUpperCase();
+    const quizTitle = (this.quizTitle || document.getElementById('quizTitleInput')?.value || 'Đề chưa đặt tên').trim();
+
+    const result = await saveQuizToSheets({
+      id: quizId,
+      title: quizTitle,
+      topic: this.quizTopic || 'Chung',
+      questions: validQuestions
+    });
+
+    if (result && result.success) {
+      this.currentQuizId = result.id;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?quiz=${result.id}`;
+      this.showToast(`Đã lưu lên Google Sheets! Mã đề: ${result.id}`, 'success');
+      alert(`Lưu thành công!\nMã đề: ${result.id}\nLink chia sẻ: ${shareUrl}`);
+    } else {
+      this.showToast('Không lưu được đề. Kiểm tra lại Apps Script!', 'warning');
+    }
+  } catch (err) {
+    console.error(err);
+    this.showToast('Lỗi kết nối Google Sheets!', 'warning');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = oldHtml;
+    lucide.createIcons();
+  }
+}
 
                 const btn = document.getElementById('btn-save-cloud');
                 const oldHtml = btn.innerHTML;
